@@ -3816,6 +3816,8 @@ function openGridPaneContextMenu(e, inst){
     menu.append(btn);
   };
   menu.append(element('div',inst.pane.symbol+' · '+(venueShort[inst.pane.source]||inst.pane.source),'ctx-head'));
+  const paneFav=isFavorite(inst.pane);
+  addItem(paneFav?'★ 已在自选列表，点击移除':'☆ 添加到自选列表',()=>changeFavorite(inst.pane));
   addItem('重置此窗口视图',()=>{resetGridPane(inst);notify('已重置 '+inst.pane.symbol+' 视图');});
   addItem('重置全部 '+multiGridInstances.length+' 个窗口视图',resetChartView,{kbd:'⌥R'});
   menu.append(element('div',undefined,'ctx-sep'));
@@ -4623,6 +4625,10 @@ function openContextMenu(e){
         addItem('删除此画线',()=>{chart.removeOverlay({id:selected});},{kbd:'Del',danger:true});
         addSep();
       }
+    }
+    if(view?.source&&view?.symbol){
+      const fav=isFavorite(view);
+      addItem(fav?'★ 已在自选列表，点击移除':'☆ 添加到自选列表',()=>changeFavorite(view));
     }
     addItem('重置图表视图',resetChartView,{kbd:'⌥R'});
     if(Number.isFinite(pt.value) && pt.value>0){
