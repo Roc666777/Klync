@@ -1039,10 +1039,38 @@ def _fetch_ashare_timeshare(symbol):
     return res
 
 
+def _fetch_trace_watch(args):
+    """Fetch a user-hosted stock tracking list and normalize it to A-share watch entries."""
+    url = str(args.get("url") or "").strip()
+    parsed = urlparse(url)
+    if parsed.scheme not in ("http", "https") or not parsed.hostname:
+        raise ValueError("跟踪列表地址仅支持 http:// 或 https://")
+    payload = get_json(url, {})
+    rows = payload.get("data") if isinstance(payload, dict) else None
+    items, seen = [], set()
+    skipped = []
+    for row in rows if isinstance(rows, list) else []:
+        if not isinstance(row, dict):
+            continue
+        code = str(row.get("ts_code") or row.get("code") or "").strip().upper()
+        symbol = re.sub(r"\.(SH|SZ|BJ)$", "", code)
+        if not re.fullmatch(r"\d{6}", symbol) or symbol in seen:
+            continue
+        seen.add(symbol)
+        # 与 feeds.load_china 的沪深 A 股范围一致（ETF / 基金等代码行情源不支持）
+        if symbol[0] not in "0236":
+            skipped.append(symbol)
+            continue
+        items.append({"symbol": symbol, "name": str(row.get("name") or "").strip()[:32]})
+    return {"items": items, "skipped": skipped}
+
+
 def request(args):
     op = args.get("op")
     if op == "batch_quotes":
         return _batch_quotes(args)
+    if op == "trace_watch":
+        return _fetch_trace_watch(args)
     if op == "ashare_timeshare":
         return _fetch_ashare_timeshare(args.get("symbol") or "")
     if op == "market_overview":

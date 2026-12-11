@@ -784,7 +784,7 @@ aside#watch{
 .side-actions{display:flex;align-items:center;gap:2px}
 .text-btn{height:26px;padding:0 7px;font-size:12px;color:var(--ink-secondary);border-radius:5px}
 .text-btn:hover:enabled{color:var(--ink);background:var(--surface-hover)}
-#watch-refresh.spinning .ic{animation:spin .7s linear infinite}
+#watch-refresh.spinning .ic,#watch-sync.spinning .ic{animation:spin .7s linear infinite}
 
 .watch-filter{
   flex-shrink:0;padding:7px 9px;border-bottom:1px solid var(--border);

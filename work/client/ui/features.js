@@ -416,6 +416,37 @@ function changeFavorite(asset, groupId=workspace.activeGroup){
   }
   saveWorkspace(); renderWatch(); refreshWatchQuotes();
 }
+/* ============ 一键同步自建股票跟踪列表到自选（只补缺，不删除已有标的） ============ */
+const TRACE_WATCH_URL='http://stock.penspace.cn:81/api/realtime/stock-trace-prices';
+let syncingTraceWatch=false;
+async function syncTraceWatch(){
+  const btn=$('watch-sync');
+  if(syncingTraceWatch)return;
+  syncingTraceWatch=true;
+  btn?.classList.add('spinning');
+  try{
+    const res=await backendCall({op:'trace_watch',url:workspace.traceWatchUrl||TRACE_WATCH_URL});
+    const items=Array.isArray(res.items)?res.items:[];
+    const skipped=Array.isArray(res.skipped)?res.skipped:[];
+    if(!items.length)throw new Error(skipped.length?'跟踪列表里没有沪深 A 股（已跳过 '+skipped.join('、')+'）':'跟踪列表里没有可识别的 A 股代码');
+    let added=0;
+    for(const item of items){
+      const asset={source:'ashare',symbol:item.symbol};
+      if(isFavorite(asset))continue;
+      if(item.name)searchAliases[item.symbol]=item.name;
+      workspace.watch.push(item.name?{...asset,name:item.name}:asset);
+      assignNewFavorite(asset,'cn');
+      added+=1;
+    }
+    if(added){scheduleMenuBarSync(true);saveWorkspace();renderWatch();refreshWatchQuotes(true);}
+    notify(`已同步股票跟踪列表 ${items.length} 只：新增 ${added} 只，已存在 ${items.length-added} 只`+(skipped.length?`；已跳过非沪深 A 股 ${skipped.join('、')}`:''));
+  }catch(err){
+    notify('同步股票跟踪列表失败：'+(err?.message||err));
+  }finally{
+    syncingTraceWatch=false;
+    btn?.classList.remove('spinning');
+  }
+}
 function switchTo(asset){
   if(typeof isMarketHubOpen==='function' && isMarketHubOpen())closeMarketHub(false);
   const previous=$('source').value;
@@ -4823,6 +4854,7 @@ function installControls(){
 
   $('watch-add').onclick=manageWatch;
   $('watch-refresh').onclick=()=>refreshWatchQuotes(true);
+  $('watch-sync').onclick=syncTraceWatch;
   $('favorite').onclick=()=>changeFavorite(view);
   $('watch-manage-groups').onclick=()=>groupEditor(workspace.activeGroup);
   $('list-toggle').onclick=()=>{workspace.sidebar=!workspace.sidebar;saveWorkspace();renderWatch();refreshWatchQuotes();};
